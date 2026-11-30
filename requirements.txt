@@ -20,4 +20,4 @@ python-docx>=1.2.0
 reportlab>=5.1.0
 numpy>=2.5.5
 jsonschema>=4.26.0
-icalendar>=7.3.0
+icalendar>=7.3.2
