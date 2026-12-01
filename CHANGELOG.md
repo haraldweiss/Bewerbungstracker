@@ -1,7 +1,14 @@
 # Changelog — Bewerbungstracker
 
-## 2026-12-01 — Dependency minima already satisfied by production
+## 2026-12-01 — Patch new npm advisories and verify Python runtime
 
+- Refreshed only the development lockfile copies of `cross-spawn` 7.0.6 →
+  7.1.2 and `glob` 14.0.3 → 14.0.7, fixing GHSA-ghv9-86vm-4v8m
+  (Windows command injection, critical) and GHSA-qxr8-q827-836c (ignore-pattern
+  brace-expansion limit, moderate). Existing package ranges and scoped overrides
+  are preserved. Fresh `npm ci --ignore-scripts`, all 31 JavaScript tests and
+  full `npm audit` pass with zero findings. These packages serve the development
+  test toolchain and require no production image regeneration.
 - Merged Dependabot [#105](https://github.com/haraldweiss/Bewerbungstracker/pull/105),
   [#107](https://github.com/haraldweiss/Bewerbungstracker/pull/107) and
   [#108](https://github.com/haraldweiss/Bewerbungstracker/pull/108); master
