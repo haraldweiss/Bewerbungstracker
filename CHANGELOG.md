@@ -1,5 +1,27 @@
 # Changelog — Bewerbungstracker
 
+## 2026-12-01 — Dependency minima already satisfied by production
+
+- Merged Dependabot [#105](https://github.com/haraldweiss/Bewerbungstracker/pull/105),
+  [#107](https://github.com/haraldweiss/Bewerbungstracker/pull/107) and
+  [#108](https://github.com/haraldweiss/Bewerbungstracker/pull/108); master
+  `736acfce358322357740ab129c94871b13da0141` changes only the lower bounds for
+  ReportLab 5.1.2, Anthropic 2.14.0 and icalendar 7.3.2 relative to the running source.
+- Read-only Oracle checks found all three exact versions already installed in
+  `localhost/bewerbungen:daily-22b6cb557acf1b22174e6a1e94b2d785910380f7`
+  (image `sha256:1c4b2bf07d4da72668b52d1cedfc1496c3e2ca2c920196eac3b984c68b074a9c`).
+  The prior native build resolved the existing open lower bounds to those releases.
+  No image regeneration or container recreation is required for these manifest updates.
+- All five roles share that immutable image, are running with zero restarts;
+  app `pip check` passes, cryptography 50.0.2 reports OpenSSL 3.5.9, public HTTPS
+  returns 200. No real IMAP, email or paid AI request was made during this check.
+- The daily coordinator currently reports `history_requires_manual_review` for
+  this merged history. Its baseline remains the actually deployed source
+  `22b6cb557acf1b22174e6a1e94b2d785910380f7`; no baseline or pending state was edited.
+  Sibling gateway dependency regeneration is tracked separately in
+  [ai-provider-service](https://github.com/haraldweiss/ai-provider-service).
+
+
 ## 2026-11-23 — Preserve the reviewed OpenSSL build in future images
 
 - Added a native compiler stage producing cryptography 50.0.2 with static OpenSSL
