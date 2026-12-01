@@ -116,18 +116,22 @@ Erlaubt ist ein Hotfix **nur** zum sofortigen Service-Retten in einem Incident �
 
 **Deploy-Disziplin:** Container immer über `setup-oracle-vm.sh` erzeugen (single source of truth für Volume-Namen/Env/Ports), nie per ad-hoc `docker run` aus dem Gedächtnis. Image immer mit `build.sh` bauen (taggt SHA + `:latest`) → Rollback via `IMAGE_TAG=<sha> setup-oracle-vm.sh rebuild`. Vor Merge müssen die CI-Gates grün sein (`.github/workflows/ci.yml`: pytest **und** Image-Build+Boot+Healthcheck — letzteres fängt die Bind-/Boot-Klasse, die Unit-Tests nicht sehen).
 
-### 3.9 ai-provider-service Token-Sync nach Rebuild (Pflicht)
-**Wenn der ai-provider-service Container neu gebaut wird, ändert sich sein `SERVICE_TOKEN` (aus SECRET_KEY generiert).** Der Bewerbungstracker liest diesen Token aus `/etc/bewerbungen/bewerbungen.env` (`AI_PROVIDER_SERVICE_TOKEN`) — das passiert NICHT automatisch.
+### 3.9 ai-provider-service Token bei Rebuild erhalten (Pflicht)
 
-**Symptom:** `AIProviderServiceError: 401: Missing or invalid Bearer token` bei allen AI-Calls (Match-Score, Cover Letter, etc.). Die App zeigt 500 Internal Server Error statt Bewertungsergebnis.
+Ein normaler Image-Rebuild rotiert den `SERVICE_TOKEN` nicht, wenn die bestehende
+Env-Datei und ihre Werte erhalten bleiben. Beim verifizierten Rebuild am
+2026-12-01 waren vollständige Env, `SERVICE_TOKEN` und Env-Datei-Hash vor/nach
+Recreate identisch; ein Token-Sync oder Bewerbung-Neustart war nicht nötig.
 
-**Fix-Workflow:**
-1. Token aus ai-provider-service auslesen: `docker inspect ai-provider --format '{{range .Config.Env}}{{println .}}{{end}}' | grep SERVICE_TOKEN`
-2. Neuen Wert in `/etc/bewerbungen/bewerbungen.env` eintragen: `AI_PROVIDER_SERVICE_TOKEN=<neuer-wert>`
-3. App + Worker neu starten: `docker restart bewerbungen-app bewerbungen-worker`
-4. Test: `POST /api/jobs/matches/<id>/score` muss 200 liefern
-
-**Vorbeugung:** Nach jedem `docker build` des ai-provider-service das Token-Update in die Deploy-Checkliste aufnehmen. Das Setup-Skript (`setup-oracle-vm.sh`) müsste idealerweise den Token automatisch synchronisieren.
+- `SECRET_KEY`, `SERVICE_TOKEN` und Verbraucher-Konfigurationen nicht als
+  Nebenwirkung eines Dependency-Rebuilds neu erzeugen oder ändern.
+- Werte nur in geschützten Vergleichen prüfen; niemals `docker inspect`-Env oder
+  Token-Werte in Chat/Logs ausgeben. Öffentliche Health-Prüfung und unveränderte
+  Runtime-Konfiguration getrennt vom authentifizierten Verbrauchertest belegen.
+- Bei einer ausdrücklich beauftragten Rotation müssen alle Verbraucher
+  koordiniert aktualisiert und anschließend authentifiziert geprüft werden.
+  `401: Missing or invalid Bearer token` bleibt ein möglicher Hinweis auf einen
+  veralteten Verbraucher, ist aber keine erwartete Folge jedes Image-Neubaus.
 
 ---
 
