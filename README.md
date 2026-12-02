@@ -304,3 +304,5 @@ CI also checks the existing runtime user, entrypoint and ports. Future incompati
 cryptography bounds deliberately fail the build until this recipe is reviewed.
 Build and migration commands, prerequisites and rollback constraints are in
 [security/cryptography/README.md](security/cryptography/README.md).
+
+Dependency maintenance: [2 December 2026 candidate evidence](docs/security-maintenance-2026-12-02.md).
