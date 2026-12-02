@@ -343,3 +343,8 @@ normal build helper and before container recreation. Preserve the runtime image
 contract, all data mounts and existing Compose image-selection overrides until
 explicitly switching them to the verified release. Full procedure:
 [security/cryptography/README.md](security/cryptography/README.md).
+
+### 2026-12-02 — Prepared dependency security follow-up
+
+See `docs/security-maintenance-2026-12-02.md` for exact candidate versions,
+validation, regeneration decisions and any upstream compatibility hold.
