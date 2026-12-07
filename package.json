@@ -10,10 +10,12 @@
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
-    "@babel/preset-env": "^7.29.7",
-    "@babel/preset-typescript": "^7.29.7",
+    "@babel/preset-env": "^8.1.5",
+    "@babel/preset-typescript": "^8.1.5",
     "jest": "^30.5.2",
-    "jest-environment-jsdom": "^30.5.2"
+    "jest-environment-jsdom": "^30.5.2",
+    "@babel/core": "^8.1.5",
+    "babel-jest": "^30.5.2"
   },
   "jest": {
     "testEnvironment": "jsdom",
@@ -32,6 +34,14 @@
   "overrides": {
     "js-yaml": "^4.3.2",
     "minimatch@>=9": "^11.0.10",
-    "glob@>=9": "^14.0.3"
-  }
+    "glob@>=9": "^14.0.3",
+    "babel-preset-current-node-syntax@1.2.0": {
+      "@babel/core": "$@babel/core"
+    }
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0",
+    "npm": ">=11.19.1"
+  },
+  "packageManager": "npm@11.19.1"
 }

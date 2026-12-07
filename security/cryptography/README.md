@@ -13,8 +13,9 @@ The disposable builder installs Debian compilers, Rust/Cargo, libffi headers,
 Perl and download tools. Debian rustc 1.85.1 was sufficient for the reviewed
 51.0.1 native build. Compilation uses two jobs for OpenSSL and Cargo. A cold
 build takes minutes and needs compiler memory and disk; allow this in CI and
-release windows. The builder stage and build script are shared byte for byte
-with the sibling service, so a common Docker daemon can reuse that stage.
+release windows. The sibling service retains its independently reviewed cryptography 50.0.2
+recipe. This app now selects 51.0.1; do not assume its builder layer can be reused
+across both repositories.
 Toolchains and source trees do not enter the final runtime stage.
 
 The final stage installs the usual requirements with `cryptography==51.0.1`

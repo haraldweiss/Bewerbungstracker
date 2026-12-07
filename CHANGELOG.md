@@ -10,6 +10,10 @@
   OpenSSL 3.5.9 and all runtime-contract, offline and negative gates.
 - Added real Fernet backwards-compatibility checks: both reproduce 51.0.0
   regressions and pass on 51.0.1. The future incompatible fixture targets 52+.
+- Coordinated Babel core/presets 8.1.5 with babel-jest 30.5.2 and a scoped
+  upstream workaround; retained mock hoisting and added a real TypeScript/import
+  regression plus JavaScript CI. Clean install, all 32 JS tests and full npm
+  audit pass. Python tests: 917 passed, 1 skipped, 1 expected failure.
 - Native image build, full application/JavaScript verification and final
   integration evidence are recorded below after completion. No deployment
   or daily-maintenance baseline adoption is implied by these source changes.

@@ -306,3 +306,16 @@ Build and migration commands, prerequisites and rollback constraints are in
 [security/cryptography/README.md](security/cryptography/README.md).
 
 Dependency maintenance: [2 December 2026 candidate evidence](docs/security-maintenance-2026-12-02.md).
+
+### Development test toolchain (2026-12-07)
+
+Use Node `^22.18.0 || >=24.11.0` and npm 11.19.1+ (the reviewed resolver is
+pinned in `packageManager`; npm 10 still emits stale peer warnings). Run `npm ci`, `npm ls @babel/core`, then
+`npm test -- --runInBand` (32 tests including TypeScript/import/mock-hoisting
+coverage). Babel core and both presets are upgraded together to 8.1.5; explicit
+babel-jest 30.5.2 retains the Jest transform. Its current-node-syntax preset has
+a scoped core override for its unused Babel 7 syntax dependencies, following
+[Jest's Babel 8 tracking issue](https://github.com/jestjs/jest/issues/15152).
+Do not replace it with a global core override or disable the Jest preset.
+The retired `lib/__tests__` suites remain separately available via
+`npm run test:legacy`; they are not the application regression gate.
