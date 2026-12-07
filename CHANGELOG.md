@@ -1,5 +1,19 @@
 # Changelog — Bewerbungstracker
 
+## 2026-12-07 — Verified production dependency rollout
+
+- Owner authorized rollout of merged source 5dcef3c. Native ARM64 rebuild,
+  offline image smoke, isolated canary and the unchanged pinned setup deployed
+  all five roles. Live cryptography 51.0.1 / OpenSSL 3.5.9, bcrypt 5.1.0,
+  Anthropic 2.17.0 and ReportLab 5.1.3 verified; pip/crypto checks pass.
+- Environment, data mounts and extended runtime contract preserved. All five
+  roles have zero restarts; public HTTPS 200, synthetic invalid login 401,
+  database integrity ok/WAL, no startup tracebacks or critical errors.
+- Consistent SQLite backup and rollback image retained. Daily Dockerfile pin
+  updated to the reviewed recipe; baseline adopted after live verification.
+  Tracker frontend rebuilt/published and verified; its backend was not restarted.
+- Evidence and recovery: docs/security-maintenance-2026-12-07.md.
+
 ## 2026-12-07 — Coordinated dependency build maintenance
 
 - Reviewed all 11 owned repositories and reconciled recent Dependabot mail with
