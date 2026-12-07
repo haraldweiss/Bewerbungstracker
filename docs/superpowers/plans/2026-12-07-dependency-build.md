@@ -11,3 +11,8 @@ Design: pin cryptography 51.0.1 (including its upstream Fernet regression fixes)
 3. Clean-install the supported Babel 8/Jest combination, run JavaScript tests, and add JavaScript CI so future preset updates are covered.
 4. Run all Python tests and crypto gates, JavaScript tests and audit, native ARM64 image build, offline runtime-contract/crypto smoke, and independent code review. Retain all production services while validating the candidate.
 5. Update maintenance/build documentation and open a draft PR. Integrate only after exact-head CI and native verification pass. Record any rollout and maintenance-baseline status explicitly; do not adopt unverified deployed source.
+
+Progress: crypto and Babel migrations implemented and independently reviewed.
+Code head cc98afa passes full CI and native ARM64 image/isolated canary gates.
+Final documentation commit records the source/artifact distinction; production
+rollout and baseline adoption remain separate from this build request.
