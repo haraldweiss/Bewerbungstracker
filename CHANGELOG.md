@@ -1,5 +1,31 @@
 # Changelog — Bewerbungstracker
 
+## 2026-12-07 — Coordinated dependency build maintenance
+
+- Reviewed all 11 owned repositories and reconciled recent Dependabot mail with
+  live GitHub alerts. Merged compatible bcrypt 5.1.0 (#113), ReportLab 5.1.3
+  (#115), Anthropic 2.17.0 (#118), and sibling tracker minimatch 11.0.10 (#160).
+- Replaced the incomplete cryptography 51.0.0 proposal (#116) with coordinated
+  source/hash/constraint/Docker/smoke updates to 51.0.1, preserving static
+  OpenSSL 3.5.9 and all runtime-contract, offline and negative gates.
+- Added real Fernet backwards-compatibility checks: both reproduce 51.0.0
+  regressions and pass on 51.0.1. The future incompatible fixture targets 52+.
+- Coordinated Babel core/presets 8.1.5 with babel-jest 30.5.2 and a scoped
+  upstream workaround; retained mock hoisting and added a real TypeScript/import
+  regression plus JavaScript CI. Clean install, all 32 JS tests and full npm
+  audit pass. Python tests: 917 passed, 1 skipped, 1 expected failure.
+- Exact code head cc98afa passed GitHub Python, Node 22/24 JavaScript, secret
+  safety and x86 Docker build/boot/crypto/runtime-contract gates (PR #120).
+  Native ARM64 build and offline smoke also pass; candidate image is
+  `sha256:a1135606734df134aeb8b4e77724e1a6aabaeb1abd8613c30a7afd013b946839`.
+  The existing isolated native canary passed app HTTP 200, all background roles
+  and the ARM64 cron binary, with no network or production data mounted.
+- Production remains on its previous image with HTTP 200 and zero restarts.
+  The pre-existing OpenSSL legacy-provider warning occurs in both images;
+  verified modern crypto operations pass. No production rollout or maintenance
+  baseline adoption is implied. Build/decision record: docs/security-maintenance-2026-12-07.md.
+
+
 ## 2026-12-01 — Patch new npm advisories and verify Python runtime
 
 - Refreshed only the development lockfile copies of `cross-spawn` 7.0.6 →

@@ -8,6 +8,7 @@ import sys
 import unittest
 
 import cryptography
+from cryptography.fernet import Fernet, MultiFernet
 from cryptography.hazmat.backends.openssl.backend import backend
 
 ROOT = Path(__file__).resolve().parent
@@ -28,6 +29,21 @@ class CryptoBuildGates(unittest.TestCase):
                          ["Fernet", "AES-GCM", "RSA-PSS", "encrypted-PKCS8",
                           "ECDSA", "Ed25519", "X509-PEM"])
 
+    def test_fernet_preserves_whitespace_encoded_existing_keys_and_tokens(self):
+        key = Fernet.generate_key()
+        original = Fernet(key)
+        token = original.encrypt(b"existing encrypted application value")
+        legacy = Fernet(b" \n" + key + b"\t")
+        self.assertEqual(legacy.decrypt(b" \n" + token + b"\t"),
+                         b"existing encrypted application value")
+
+    def test_multifernet_accepts_generator_for_key_rotation(self):
+        old, current = Fernet(Fernet.generate_key()), Fernet(Fernet.generate_key())
+        rotation = MultiFernet(item for item in (current, old))
+        token = old.encrypt(b"existing encrypted application value")
+        self.assertEqual(current.decrypt(rotation.rotate(token)),
+                         b"existing encrypted application value")
+
     def test_rejects_wrong_package_even_with_matching_backend(self):
         result = self.verify("0.0.0", backend.openssl_version_text().split()[1])
         self.assertEqual(result.returncode, 1)
@@ -47,7 +63,7 @@ class CryptoBuildGates(unittest.TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("ResolutionImpossible", result.stderr)
-        self.assertIn("cryptography==50.0.2", result.stdout + result.stderr)
+        self.assertIn("cryptography==51.0.1", result.stdout + result.stderr)
 
 
 class RuntimeContractTests(unittest.TestCase):
