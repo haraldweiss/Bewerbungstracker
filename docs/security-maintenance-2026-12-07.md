@@ -47,7 +47,7 @@ and stored data/key formats are unchanged.
 - Sibling tracker f6882eb passes CI and a fresh frontend production build.
   Its minimatch update is development-only; no serving runtime package changed.
 
-## Runtime and maintenance state
+## Initial build-only state
 
 This work prepares and verifies the build. Serving containers were not recreated.
 Bewerbung production still uses image
@@ -64,3 +64,53 @@ verify every role and the public endpoint, then back up maintenance state and
 adopt only the actually verified merged revision as described in the sibling
 wolfini_de_web docs/daily-dependabot-maintenance.md. Do not clear the review by
 adopting a source revision that is not serving.
+
+## Verified production rollout — 7 December 2026
+
+The owner subsequently authorized rollout and required rebuilds. Exact merged
+source `5dcef3c57c6c16afb003857b95512769e646389c` was fetched on Oracle, rebuilt
+through the committed native build helper and passed offline image/crypto gates.
+The reviewed root-owned daily deployer ran its isolated canary and recreated
+all five roles through the unchanged pinned setup script. Serving image:
+`sha256:ca25b7cf9db4d0543e2ba392357ab4d2f4de579e9fe1ff3908869d01bcec667b`,
+tag `localhost/bewerbungen:daily-5dcef3c57c6c16afb003857b95512769e646389c`.
+
+All five roles run that image with zero restarts. Full environment fingerprints,
+env-file hash, mounts, commands, entrypoints, identity, network, ports, resource
+limits, security settings, logging and ulimits match the pre-rollout snapshot.
+Seven deployed file hashes match the merged source. Public HTTPS returns 200;
+a synthetic nonexistent login returns 401. Live versions: cryptography 51.0.1,
+OpenSSL 3.5.9, bcrypt 5.1.0, Anthropic 2.17.0, ReportLab 5.1.3, Gunicorn 27.0.1,
+SQLAlchemy 2.1.10. `pip check` and disposable-key crypto operations pass. Startup
+logs contain no tracebacks or critical errors. The pre-existing legacy-provider
+warning remains unchanged. No real IMAP authentication or paid AI request was
+triggered by the rollout probes.
+
+Before switching, SQLite's backup API created
+`/app/data/backups/pre-dependabot-rollout-20261207.db` (95,014,912 bytes, mode0600,
+integrity ok). Post-rollout database integrity is ok and journal mode is WAL.
+No database restore or schema migration was performed. A disposable offline
+native AuthService probe accepts a long Unicode passphrase and rejects wrong,
+truncated and malformed inputs without mounting production data.
+
+Rollback image: `localhost/bewerbungen:before-rollout-20261207`; the daily
+runner also retained its `before-daily-<source>` tag. Private runtime/state/config
+snapshots and deployment/verification logs are under
+`/root/dependabot-rollout-20261207/` (directory0700; private evidence files0600). Rollback must use the
+pinned setup script and retained image while preserving the existing data volume;
+never automatically restore a database after the new image has served users.
+
+The local daily profile now pins the reviewed Dockerfile SHA-256
+`13fcd6f50b8f5b10402cf517ee1ef762073705d17f1183ddd27612b5631e141e`;
+the setup hash remains `9023de7f8a43071e70ea53502b79e2cd80cafebd6907ae239e63f4e080ab9e98`.
+The verified release baseline was adopted only after the live checks passed.
+Documentation-only followup revisions require no image rebuild when their diff
+contains only Markdown and deployed runtime/source fingerprints still match.
+
+Sibling tracker source f6882eb was rebuilt with the pinned native Node24 adapter:
+clean install, lint (0 errors/34 existing warnings), type-check, 126 tests and
+production build passed. Its public entry and asset bytes match; entry SHA-256
+`2162b6e12534783500cba339b90e75ab428585f0243577c7af1e32c838cf8d64`.
+The frontend was published with a private previous-dist backup. Backend container
+identity/image stayed unchanged and healthy. Its verified source baseline was
+adopted. The other nine source baselines were already current and needed no rebuild.

@@ -348,3 +348,12 @@ explicitly switching them to the verified release. Full procedure:
 
 See `docs/security-maintenance-2026-12-02.md` for exact candidate versions,
 validation, regeneration decisions and any upstream compatibility hold.
+
+### 2026-12-07 — Dependency rollout completed
+
+Source 5dcef3c is deployed on all five Oracle roles after native build, isolated
+canary and live runtime checks. Daily profile pins the reviewed new Dockerfile;
+state is adopted only after confirming the deployed image and preserved runtime.
+See docs/security-maintenance-2026-12-07.md for exact image, rollback, SQLite
+backup, verification and sibling frontend rollout. Markdown-only maintenance
+followups do not need another image build when runtime inputs remain identical.
