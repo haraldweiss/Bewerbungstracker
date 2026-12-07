@@ -197,7 +197,7 @@ Recreate identisch; ein Token-Sync oder Bewerbung-Neustart war nicht nötig.
 - **Legacy-Login bleibt möglich:** `verify_password()` prüft alte Hashes gegen die **auf 72 Bytes abgeschnittene** Eingabe — genau das Verhalten von bcrypt 4, damit bestehende Nutzer sich nicht aussperren. `login_user()` re-hasht dabei transparent in das neue Format (einmalig, best-effort; ein Fehler dort darf den Login nie verhindern).
 - **Kein eigenes Vergleichen:** nie `password_hash == hash_password(...)`, nie Hashes loggen. `verify_password()` fängt `ValueError` (kaputter Hash, zu lange Eingabe) und liefert `False` statt 500.
 - **Passwortlänge nicht künstlich begrenzen** — durch den Pre-Hash sind lange Passphrasen erlaubt; eine 200-Zeichen-Passphrase ist gewollt.
-- **Nicht rückbauen:** ein Downgrade auf bcrypt 4 würde das neue Format unbrauchbar machen (der Prefix-Hash wäre nicht verifizierbar). `requirements.txt`/`requirements-prod.txt` bleiben auf **bcrypt 5.0.0**.
+- **Nicht rückbauen:** ein Downgrade auf bcrypt 4 würde das neue Format unbrauchbar machen (der Prefix-Hash wäre nicht verifizierbar). `requirements.txt`/`requirements-prod.txt` bleiben auf **bcrypt 5.1.0**.
 - Verifiziert 2026-10-27: `pytest tests/` → **915 passed, 1 skipped, 1 xfailed**; 7 neue Auth-Tests (lange Passphrase, Legacy kurz/lang, Einmal-Upgrade, malformed Hash).
 
 ---
@@ -334,10 +334,10 @@ Related secret-safety CI changes: [wolfini_de_web](https://github.com/haraldweis
 
 ### Container crypto build preservation (2026-11-23)
 
-The Dockerfile builds the pinned cryptography 50.0.2 / static OpenSSL 3.5.9 wheel
+The Dockerfile builds the pinned cryptography 51.0.1 / static OpenSSL 3.5.9 wheel
 in a disposable native builder. Preserve its pip constraint, source SHA checks,
-final package/backend verification and `pip check`; the stock 50.0.2 wheel has
-OpenSSL 4.0.3. A cryptography bump requires coordinated source/hash/gate review.
+final package/backend verification and `pip check`; the stock 51.0.1 wheel has
+OpenSSL 4.1.1. A cryptography bump requires coordinated source/hash/gate review.
 Run `python3 security/cryptography/smoke-image.py <sha-tagged-image>` after the
 normal build helper and before container recreation. Preserve the runtime image
 contract, all data mounts and existing Compose image-selection overrides until

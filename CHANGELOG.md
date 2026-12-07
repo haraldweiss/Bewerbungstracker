@@ -1,5 +1,20 @@
 # Changelog — Bewerbungstracker
 
+## 2026-12-07 — Coordinated dependency build maintenance
+
+- Reviewed all 11 owned repositories and reconciled recent Dependabot mail with
+  live GitHub alerts. Merged compatible bcrypt 5.1.0 (#113), ReportLab 5.1.3
+  (#115), Anthropic 2.17.0 (#118), and sibling tracker minimatch 11.0.10 (#160).
+- Replaced the incomplete cryptography 51.0.0 proposal (#116) with coordinated
+  source/hash/constraint/Docker/smoke updates to 51.0.1, preserving static
+  OpenSSL 3.5.9 and all runtime-contract, offline and negative gates.
+- Added real Fernet backwards-compatibility checks: both reproduce 51.0.0
+  regressions and pass on 51.0.1. The future incompatible fixture targets 52+.
+- Native image build, full application/JavaScript verification and final
+  integration evidence are recorded below after completion. No deployment
+  or daily-maintenance baseline adoption is implied by these source changes.
+
+
 ## 2026-12-01 — Patch new npm advisories and verify Python runtime
 
 - Refreshed only the development lockfile copies of `cross-spawn` 7.0.6 →
