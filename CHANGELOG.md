@@ -1,5 +1,19 @@
 # Changelog — Bewerbungstracker
 
+## 2026-12-14 — Reviewed SDK and calendar dependency rollout
+
+- Merged reviewed Anthropic 2.20.0 (#125) and iCalendar 7.3.3 (#122), alongside
+  the native-maintenance SQLAlchemy 2.1.10 (#124) and development JavaScript
+  Anthropic SDK 1.20.0 (#123) updates. Combined CI passes; fresh Python 3.12:
+  917 tests pass, one skipped and one expected failure.
+- Native ARM64 rebuild and isolated canaries deployed source `51588d4` to all
+  five roles. Live package versions, cryptography 51.0.1/static OpenSSL 3.5.9,
+  pip check, unchanged runtime/env, zero restarts, SQLite integrity/WAL,
+  provider consumer authentication and public HTTPS verified. Rollback image
+  and consistent backups retained; no database restore or provider rebuild.
+- Evidence and recovery: docs/security-maintenance-2026-12-14.md. Existing
+  unattended review gates remain unchanged.
+
 ## 2026-12-07 — Verified production dependency rollout
 
 - Owner authorized rollout of merged source 5dcef3c. Native ARM64 rebuild,
