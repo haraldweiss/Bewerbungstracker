@@ -357,3 +357,25 @@ state is adopted only after confirming the deployed image and preserved runtime.
 See docs/security-maintenance-2026-12-07.md for exact image, rollback, SQLite
 backup, verification and sibling frontend rollout. Markdown-only maintenance
 followups do not need another image build when runtime inputs remain identical.
+
+### 2026-12-14 — Reviewed Anthropic/iCalendar updates deployed
+
+- Independently reviewed #125 (Anthropic 2.20.0) and #122 (iCalendar 7.3.3),
+  merged as `095e0c5`/`51588d4`. Includes native #124 SQLAlchemy 2.1.10 and
+  #123 development JavaScript SDK 1.20.0. Exact-head and combined CI pass;
+  fresh Python 3.12: 917 passed, one skipped, one expected failure (mocks only).
+- Existing `>=` classifier remains conservative. Reviewed operator wrapper
+  reused all native profile gates, with shared lock, private consistent backups
+  and verified image rollback; generic/Python review and five recovery scenarios
+  pass. No installed policy/configuration changes.
+- Source `51588d49bb709f9bce11b069047fd172a39dad06` is live in all five roles,
+  image `sha256:edc2cdde9f4f33ec5cdc2902abf87b4b389649ff098b93c3478b94eef7775672`.
+  Runtime/env preserved, zero restarts; package versions and cryptography
+  51.0.1/static OpenSSL 3.5.9 verified. Pip check, SQLite integrity/WAL and
+  provider consumer authentication pass; app200/invalid-login401.
+- Backups, receipt, verification and rollback references:
+  `docs/security-maintenance-2026-12-14.md`. No pending marker. All 11 repos had
+  zero security alerts and zero open PRs after dependency merges. Cross-repo
+  report: `wolfini_de_web/docs/security-review-2026-12-14.md`.
+  After this Markdown-only merge, preserve state, adopt its exact reviewed head,
+  then save check-only output; do not rebuild the app for the documentation.
