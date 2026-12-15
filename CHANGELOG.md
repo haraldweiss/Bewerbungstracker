@@ -18,7 +18,19 @@
 - **Tests:** 56 Tests in `test_jobs_user.py` (inkl. 2 neue No-CV-Fälle),
   `frontend/js/profile-sync-race.test.js` (2 neue Race-Tests);
   `.venv/bin/python -m pytest tests/` → 925 passed, 1 skipped, 1 xfailed;
-  `npm test` → 34 passed. Kein Deploy, keine Produktionsdaten geändert.
+  `npm test` → 34 passed.
+- **Deploy (15.12.2026):** Source `250a1738a9260fa8cbeb31532261860bd4e5a93d`
+  nativ auf Oracle ARM64 gebaut (`release-250a173`, Image
+  `sha256:cedf053a435be4e9281f940f26b0c4eb70a2bd16565229ef579e4a01cef3d32a`),
+  Smoke-Gate (cryptography 51.0.1 / OpenSSL 3.5.9, pip check, Runtime-Contract)
+  bestanden, alle 5 Rollen über das gepinnte Setup neu erstellt. SQLite-Backups
+  vor Deploy unter `/app/data/backups/pre-release-250a173-*.db` (quick_check
+  ok); Env-Hash unverändert; Worker-DB-URI absolut; App/Worker enthalten den
+  Fix; öffentliches HTTPS 200, synthetischer Invalid-Login 401,
+  Provider-Consumer-Auth ok, DB integrity ok/WAL, keine Start-Fehler,
+  `RestartCount=0`. Rollback: `IMAGE_TAG=daily-52b0b28706604d9b4c7da45b70d1cd155531281d`
+  mit dem Setup-Script. Keine Produktionsdaten geändert (CV des aktiven Users
+  muss weiterhin im UI neu hinterlegt werden).
 
 ## 2026-12-14 — Reviewed SDK and calendar dependency rollout
 
