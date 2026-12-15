@@ -35,6 +35,8 @@ Bei timeout/Fehler einzelner Detail-Calls: Job wird trotzdem mit
 from __future__ import annotations
 
 import base64
+import logging
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 
@@ -42,10 +44,51 @@ import requests
 
 from services.job_sources.base import JobSourceAdapter, FetchedJob
 
+logger = logging.getLogger(__name__)
+
 
 URL_LISTING = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs"
 URL_DETAILS = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobdetails"
 HEADERS = {"X-API-Key": "jobboerse-jobsuche"}
+
+# Transiente Netzwerk-/Upstream-Fehler: die API hat wiederholt mit
+# ReadTimeout/ConnectionReset/5xx geantwortet. Ohne Retry zählt jeder
+# einzelne Aussetzer als Fehlschlag und deaktiviert die Quelle nach 5×.
+_LISTING_TIMEOUT_SECONDS = 30
+_RETRY_BACKOFF_SECONDS = [2, 5]  # 3 Versuche total: 1×sofort + 2 retries
+
+
+def _get_listing(url: str, params: dict, headers: dict) -> requests.Response:
+    """GET Listing mit Retry+Backoff für transiente Fehler (Timeout,
+    ConnectionError, 429, 5xx). 4xx (außer 429) werden sofort geraises."""
+    last_exc = None
+    for attempt, sleep_before in enumerate([0] + _RETRY_BACKOFF_SECONDS, start=1):
+        if sleep_before:
+            time.sleep(sleep_before)
+        try:
+            r = requests.get(
+                url, params=params, headers=headers,
+                timeout=_LISTING_TIMEOUT_SECONDS,
+            )
+        except (requests.Timeout, requests.ConnectionError) as exc:
+            last_exc = exc
+            logger.warning(
+                "Bundesagentur request failed (Versuch %d/3): %s: %s",
+                attempt, type(exc).__name__, exc,
+            )
+            continue
+        if r.status_code == 429 or r.status_code >= 500:
+            last_exc = requests.HTTPError(
+                f"{r.status_code} Server Error", response=r,
+            )
+            logger.warning(
+                "Bundesagentur HTTP %d (Versuch %d/3)",
+                r.status_code, attempt,
+            )
+            continue
+        r.raise_for_status()
+        return r
+    raise last_exc if last_exc else RuntimeError("Bundesagentur: kein Response")
 
 ARBEITSZEIT_CODES = {
     # v6-Kennungen (offiziell, siehe openapi.yaml): semikolon-separierbar.
@@ -165,8 +208,7 @@ class BundesagenturAdapter(JobSourceAdapter):
         if self.config.get("arbeitszeit"):
             params["arbeitszeit"] = _translate_arbeitszeit(self.config["arbeitszeit"])
 
-        r = requests.get(self.URL, params=params, headers=self.HEADERS, timeout=15)
-        r.raise_for_status()
+        r = _get_listing(self.URL, params, self.HEADERS)
         # v6 liefert die Resultate unter `ergebnisliste` (war `stellenangebote`).
         listing = r.json().get("ergebnisliste") or []
 

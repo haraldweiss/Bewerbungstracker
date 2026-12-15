@@ -96,9 +96,12 @@ class AdzunaAdapter(JobSourceAdapter):
                 time.sleep(sleep_before)
             try:
                 r = requests.get(url, params=params, timeout=_REQUEST_TIMEOUT_SECONDS)
-            except requests.Timeout as exc:
+            except (requests.Timeout, requests.ConnectionError) as exc:
                 last_exc = exc
-                logger.warning("Adzuna Timeout (Versuch %d/3): %s", attempt, exc)
+                logger.warning(
+                    "Adzuna %s (Versuch %d/3): %s",
+                    type(exc).__name__, attempt, exc,
+                )
                 continue
             if r.status_code >= 500:
                 last_exc = requests.HTTPError(

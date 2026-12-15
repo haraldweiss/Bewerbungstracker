@@ -4,7 +4,10 @@ import base64
 import json
 from pathlib import Path
 import re
+from unittest.mock import MagicMock, patch
 
+import pytest
+import requests
 import responses
 from services.job_sources.bundesagentur import (
     BundesagenturAdapter,
@@ -113,6 +116,79 @@ def test_bundesagentur_translates_arbeitszeit_param():
     assert len(responses.calls) == 1
     q = responses.calls[0].request.url
     assert "arbeitszeit=vz%3Btz" in q or "arbeitszeit=vz;tz" in q
+
+
+def _ok_listing():
+    m = MagicMock(spec=requests.Response)
+    m.status_code = 200
+    m.json.return_value = {"ergebnisliste": []}
+    m.raise_for_status.return_value = None
+    return m
+
+
+def _err_listing(status):
+    m = MagicMock(spec=requests.Response)
+    m.status_code = status
+    err = requests.HTTPError(f"{status} Server Error")
+    err.response = m
+    m.raise_for_status.side_effect = err
+    return m
+
+
+def test_listing_retries_on_timeout_then_succeeds():
+    adapter = BundesagenturAdapter(config={"was": "x", "wo": "10115", "umkreis": 25})
+    with patch("services.job_sources.bundesagentur.requests.get") as mock_get, \
+         patch("services.job_sources.bundesagentur.time.sleep"):
+        mock_get.side_effect = [requests.ReadTimeout("timed out"), _ok_listing()]
+        jobs = adapter.fetch()
+    assert jobs == []
+    assert mock_get.call_count == 2
+
+
+def test_listing_retries_on_connection_reset_then_succeeds():
+    adapter = BundesagenturAdapter(config={"was": "x", "wo": "10115", "umkreis": 25})
+    with patch("services.job_sources.bundesagentur.requests.get") as mock_get, \
+         patch("services.job_sources.bundesagentur.time.sleep"):
+        mock_get.side_effect = [
+            requests.ConnectionError("Connection reset by peer"),
+            _ok_listing(),
+        ]
+        jobs = adapter.fetch()
+    assert jobs == []
+    assert mock_get.call_count == 2
+
+
+def test_listing_retries_on_503_then_succeeds():
+    adapter = BundesagenturAdapter(config={"was": "x", "wo": "10115", "umkreis": 25})
+    with patch("services.job_sources.bundesagentur.requests.get") as mock_get, \
+         patch("services.job_sources.bundesagentur.time.sleep") as mock_sleep:
+        mock_get.side_effect = [_err_listing(503), _ok_listing()]
+        jobs = adapter.fetch()
+    assert jobs == []
+    assert mock_get.call_count == 2
+    assert [c.args[0] for c in mock_sleep.call_args_list] == [2]
+
+
+def test_listing_raises_after_3_failed_attempts():
+    adapter = BundesagenturAdapter(config={"was": "x", "wo": "10115", "umkreis": 25})
+    with patch("services.job_sources.bundesagentur.requests.get") as mock_get, \
+         patch("services.job_sources.bundesagentur.time.sleep") as mock_sleep:
+        mock_get.side_effect = [requests.ReadTimeout("timed out")] * 3
+        with pytest.raises(requests.ReadTimeout):
+            adapter.fetch()
+    assert mock_get.call_count == 3
+    assert [c.args[0] for c in mock_sleep.call_args_list] == [2, 5]
+
+
+def test_listing_4xx_not_retried():
+    adapter = BundesagenturAdapter(config={"was": "x", "wo": "10115", "umkreis": 25})
+    with patch("services.job_sources.bundesagentur.requests.get") as mock_get, \
+         patch("services.job_sources.bundesagentur.time.sleep") as mock_sleep:
+        mock_get.return_value = _err_listing(400)
+        with pytest.raises(requests.HTTPError):
+            adapter.fetch()
+    assert mock_get.call_count == 1
+    assert mock_sleep.call_count == 0
 
 
 def test_translate_arbeitszeit():

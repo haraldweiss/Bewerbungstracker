@@ -82,6 +82,21 @@
   Sibling gateway dependency regeneration is tracked separately in
   [ai-provider-service](https://github.com/haraldweiss/ai-provider-service).
 
+## 2026-12-15 — Bundesagentur/Adzuna: Retry bei transienten Netzwerkfehlern; BA-Quellen reaktiviert
+
+- **Anlass:** Alle 8 Bundesagentur-Quellen waren nach 5× `ReadTimeout`/`ConnectionResetError`
+  (26.–29.11.2026) auto-deaktiviert; eine Adzuna-Quelle zeigte einen transienten 503.
+- **Root Cause:** Die BA-API antwortete in diesem Zeitraum transient nicht bzw. resettete
+  Verbindungen. Der `BundesagenturAdapter` hatte für den Listing-Request keinerlei Retry und
+  einen 15s-Timeout — jeder einzelne Aussetzer zählte als Fehlschlag bis zur Auto-Deaktivierung.
+  Live-Gegenprobe am 15.12.2026: alle 8 Quellen liefern von der VM wieder sauber (13–50 Jobs).
+- **Fix:** `_get_listing()` in `services/job_sources/bundesagentur.py` mit 3 Versuchen,
+  Backoff `[2, 5]s`, Timeout 30s, Retry bei Timeout/ConnectionError/429/5xx (4xx sofort raise).
+  `AdzunaAdapter` retryt jetzt ebenfalls bei `ConnectionError` (vorher nur Timeout/5xx).
+  6 neue Tests; `pytest tests/` → 923 passed, 1 skipped, 1 xfailed.
+- **Produktion:** Die 8 BA-Quellen per DB-Update reaktiviert (`enabled=True`,
+  `consecutive_failures=0`, `last_error=None`). Code-Fix noch nicht deployt (nächster
+  regulärer Image-Build); die Quellen crawlen bereits wieder.
 
 ## 2026-11-23 — Preserve the reviewed OpenSSL build in future images
 

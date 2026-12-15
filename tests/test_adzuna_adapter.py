@@ -119,6 +119,20 @@ def test_retries_on_timeout_then_succeeds():
     assert mock_get.call_count == 2
 
 
+def test_retries_on_connection_error_then_succeeds():
+    """ConnectionReset/ConnectionError triggers retry like Timeout."""
+    adapter = AdzunaAdapter(BASE_CONFIG)
+    with patch("services.job_sources.adzuna.requests.get") as mock_get, \
+         patch("services.job_sources.adzuna.time.sleep"):
+        mock_get.side_effect = [
+            requests.ConnectionError("Connection reset by peer"),
+            _ok_response(),
+        ]
+        jobs = adapter.fetch()
+    assert jobs == []
+    assert mock_get.call_count == 2
+
+
 def test_retries_3_times_total_then_raises():
     """After 3 failed attempts the adapter raises HTTPError (preserving
     behavior for upstream error-handling/last_error storage)."""
