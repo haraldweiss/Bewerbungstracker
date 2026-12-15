@@ -3150,9 +3150,13 @@ function downloadConfigBackups() {
 // localStorage als Cache; DB-Sync für Settings + CV läuft debounced über
 // scheduleProfileSync(), damit nicht jeder Tastenanschlag eine PUT triggert.
 let _profileSyncTimer = null;
+let _profileLoadDepth = 0;
 function scheduleProfileSync(delayMs = 800) {
     clearTimeout(_profileSyncTimer);
-    _profileSyncTimer = setTimeout(() => syncProfileToDB().catch(() => {}), delayMs);
+    _profileSyncTimer = setTimeout(() => {
+        _profileSyncTimer = null;
+        syncProfileToDB().catch(() => {});
+    }, delayMs);
 }
 
 // Hook auf localStorage.setItem für die CV-Keys – jede der 11 verteilten
@@ -3170,17 +3174,31 @@ function scheduleProfileSync(delayMs = 800) {
 
 async function syncProfileToDB() {
     if (typeof Auth === 'undefined' || !Auth.getToken()) return;
+    // Während loadProfileFromDB() localStorage leert und aus der DB füllt,
+    // darf kein Sync den Zwischenzustand (cvData=null) in die DB schreiben.
+    if (_profileLoadDepth > 0) return;
+    // Snapshot VOR dem ersten await: ein paralleler Tab-Load kann localStorage
+    // (clearUserData) während des Settings-PUT leeren — ohne Snapshot würde
+    // anschließend cvData=null persistiert (Vorfall 2026-12-15).
+    const settingsSnapshot = state.settings || {};
+    let cvDataSnapshot = null;
+    let cvComparisonsSnapshot = [];
+    try {
+        cvDataSnapshot = JSON.parse(localStorage.getItem('cvData') || 'null');
+        cvComparisonsSnapshot = JSON.parse(localStorage.getItem('cvComparisons') || '[]');
+    } catch (e) { /* korrupte lokale Daten → leere Werte */ }
     try {
         await Auth.fetch('/settings', {
             method: 'PUT',
-            body: JSON.stringify(state.settings || {}),
+            body: JSON.stringify(settingsSnapshot),
         });
     } catch (e) {
         console.warn('Settings-Sync zur DB fehlgeschlagen:', e.message);
     }
+    if (_profileLoadDepth > 0) return;
     try {
-        const cvData = JSON.parse(localStorage.getItem('cvData') || 'null');
-        const cvComparisons = JSON.parse(localStorage.getItem('cvComparisons') || '[]');
+        const cvData = cvDataSnapshot;
+        const cvComparisons = cvComparisonsSnapshot;
         const r = await Auth.fetch('/profile/cv', {
             method: 'PUT',
             body: JSON.stringify({ cvData, cvComparisons }),
@@ -3249,36 +3267,48 @@ async function requestJobDiscovery() {
 async function loadProfileFromDB() {
     if (typeof Auth === 'undefined' || !Auth.getToken()) return;
 
-    // Defense in depth: User-spezifische Caches VOR dem Reload clearen,
-    // sodass beim User-Wechsel keine fremden Daten überleben — selbst wenn
-    // Logout vom vorigen User ausgefallen oder die DB-Antwort leer ist.
-    if (Auth.clearUserData) Auth.clearUserData();
+    // Pending debounced Sync verwerfen, damit er nicht während des Clearens
+    // bzw. vor dem Wiederherstellen aus der DB läuft.
+    if (_profileSyncTimer) {
+        clearTimeout(_profileSyncTimer);
+        _profileSyncTimer = null;
+    }
+    _profileLoadDepth++;
 
     try {
-        const r = await Auth.fetch('/settings', { method: 'GET' });
-        if (r && r.settings && typeof r.settings === 'object') {
-            state.settings = { ...state.settings, ...r.settings };
+        // Defense in depth: User-spezifische Caches VOR dem Reload clearen,
+        // sodass beim User-Wechsel keine fremden Daten überleben — selbst wenn
+        // Logout vom vorigen User ausgefallen oder die DB-Antwort leer ist.
+        if (Auth.clearUserData) Auth.clearUserData();
+
+        try {
+            const r = await Auth.fetch('/settings', { method: 'GET' });
+            if (r && r.settings && typeof r.settings === 'object') {
+                state.settings = { ...state.settings, ...r.settings };
+            }
+        } catch (e) {
+            console.warn('Settings-Load aus DB fehlgeschlagen:', e.message);
         }
-    } catch (e) {
-        console.warn('Settings-Load aus DB fehlgeschlagen:', e.message);
-    }
-    try {
-        const r = await Auth.fetch('/profile/cv', { method: 'GET' });
-        const cv = (r && r.cv) || {};
-        // ALWAYS write/remove — auch bei leerer DB. Sonst überleben alte
-        // localStorage-Werte vom vorigen User (siehe oben: Defense in Depth).
-        if (cv.cvData) {
-            localStorage.setItem('cvData', JSON.stringify(cv.cvData));
-        } else {
-            localStorage.removeItem('cvData');
+        try {
+            const r = await Auth.fetch('/profile/cv', { method: 'GET' });
+            const cv = (r && r.cv) || {};
+            // ALWAYS write/remove — auch bei leerer DB. Sonst überleben alte
+            // localStorage-Werte vom vorigen User (siehe oben: Defense in Depth).
+            if (cv.cvData) {
+                localStorage.setItem('cvData', JSON.stringify(cv.cvData));
+            } else {
+                localStorage.removeItem('cvData');
+            }
+            if (Array.isArray(cv.cvComparisons) && cv.cvComparisons.length > 0) {
+                localStorage.setItem('cvComparisons', JSON.stringify(cv.cvComparisons));
+            } else {
+                localStorage.removeItem('cvComparisons');
+            }
+        } catch (e) {
+            console.warn('CV-Load aus DB fehlgeschlagen:', e.message);
         }
-        if (Array.isArray(cv.cvComparisons) && cv.cvComparisons.length > 0) {
-            localStorage.setItem('cvComparisons', JSON.stringify(cv.cvComparisons));
-        } else {
-            localStorage.removeItem('cvComparisons');
-        }
-    } catch (e) {
-        console.warn('CV-Load aus DB fehlgeschlagen:', e.message);
+    } finally {
+        _profileLoadDepth = Math.max(0, _profileLoadDepth - 1);
     }
 }
 
@@ -5603,10 +5633,11 @@ const JobsView = (() => {
                     }
                 }
             } catch (e) {
+                const msg = (e && e.message) ? e.message : 'Bewertung fehlgeschlagen';
                 if (typeof showToast === 'function') {
-                    showToast('Bewertung fehlgeschlagen', 'error');
+                    showToast(msg, 'error');
                 } else {
-                    alert('Fehler: ' + e.message);
+                    alert('Fehler: ' + msg);
                 }
                 await fetchMatches();
             }
@@ -5715,6 +5746,7 @@ const JobsView = (() => {
 
             const total = ids.length;
             let done = 0, ok = 0, fail = 0, skipped = 0, fallbackUsed = 0, budgetExhausted = false, queued = 0;
+            let fatalError = null;
             updateProgress(0, total, 0, 0, 0, 0, 0);
             if (skippedAlreadyScored > 0 && typeof showToast === 'function') {
                 showToast(`${skippedAlreadyScored} bereits bewertet — werden übersprungen`, 'info');
@@ -5752,6 +5784,12 @@ const JobsView = (() => {
                             fail++;
                         }
                     } catch (e) {
+                        const errMsg = (e && e.message) ? e.message : 'Bewertung fehlgeschlagen';
+                        if (/lebenslauf/i.test(errMsg)) {
+                            // Fehlender CV betrifft alle weiteren Matches — abbrechen.
+                            fatalError = errMsg;
+                            break;
+                        }
                         fail++;
                     }
                     done++;
@@ -5759,16 +5797,24 @@ const JobsView = (() => {
                 }
 
                 // Zusammenfassung
-                let msg = `${ok} bewertet`;
-                if (fallbackUsed > 0) msg += ` (${fallbackUsed}× via Fallback)`;
-                if (queued > 0) msg += `, ${queued} in Warteschlange`;
-                if (skipped > 0) msg += `, ${skipped} wegen Budget übersprungen`;
-                if (skippedAlreadyScored > 0) msg += `, ${skippedAlreadyScored} bereits bewertet`;
-                if (fail > 0) msg += `, ${fail} fehlgeschlagen`;
-                if (state.bulkScoreCancelled) msg += ' (abgebrochen)';
-                if (typeof showToast === 'function') {
-                    const tone = (fail + skipped) > 0 ? 'warning' : 'success';
-                    showToast(msg, tone);
+                if (fatalError) {
+                    if (typeof showToast === 'function') {
+                        showToast(fatalError, 'error');
+                    } else {
+                        alert(fatalError);
+                    }
+                } else {
+                    let msg = `${ok} bewertet`;
+                    if (fallbackUsed > 0) msg += ` (${fallbackUsed}× via Fallback)`;
+                    if (queued > 0) msg += `, ${queued} in Warteschlange`;
+                    if (skipped > 0) msg += `, ${skipped} wegen Budget übersprungen`;
+                    if (skippedAlreadyScored > 0) msg += `, ${skippedAlreadyScored} bereits bewertet`;
+                    if (fail > 0) msg += `, ${fail} fehlgeschlagen`;
+                    if (state.bulkScoreCancelled) msg += ' (abgebrochen)';
+                    if (typeof showToast === 'function') {
+                        const tone = (fail + skipped) > 0 ? 'warning' : 'success';
+                        showToast(msg, tone);
+                    }
                 }
             } finally {
                 state.bulkScoreRunning = false;
