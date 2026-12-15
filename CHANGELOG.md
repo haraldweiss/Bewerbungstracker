@@ -95,8 +95,16 @@
   `AdzunaAdapter` retryt jetzt ebenfalls bei `ConnectionError` (vorher nur Timeout/5xx).
   6 neue Tests; `pytest tests/` → 923 passed, 1 skipped, 1 xfailed.
 - **Produktion:** Die 8 BA-Quellen per DB-Update reaktiviert (`enabled=True`,
-  `consecutive_failures=0`, `last_error=None`). Code-Fix noch nicht deployt (nächster
-  regulärer Image-Build); die Quellen crawlen bereits wieder.
+  `consecutive_failures=0`, `last_error=None`).
+- **Deploy (15.12.2026):** CI für `52b0b28` grün (test, JavaScript, secrets,
+  docker-smoke). Native ARM64-Build, Crypto-/Canary-Gates und Recreate aller 5
+  Rollen über das gepinnte Setup; Image
+  `localhost/bewerbungen:daily-52b0b28706604d9b4c7da45b70d1cd155531281d`
+  (`sha256:8f2eb84627390de49c6d7a7879ea955b8946246f013ffbce78f7e23d3adf9394`),
+  Runtime-Contract/Env unverändert, SQLite-Backup unter
+  `/var/lib/wolfini-daily-apps/manual-review-52b0b28706604d9b4c7da45b70d1cd155531281d/`,
+  Rollback-Tag `localhost/bewerbungen:before-manual-52b0b28706604d9b4c7da45b70d1cd155531281d`.
+  App HTTP 200, erster Crawl nach Deploy (Quelle 9) erfolgreich, `last_error` leer.
 
 ## 2026-11-23 — Preserve the reviewed OpenSSL build in future images
 
