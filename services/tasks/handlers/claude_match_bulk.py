@@ -21,7 +21,10 @@ def handle_claude_match_bulk(payload: dict, *, progress_cb: Optional[Callable] =
     Returns: gleiches dict wie früher synchroner Endpoint —
         scored, skipped_budget, errors, forbidden, not_found
     """
-    from services.job_matching.claude_utils import _run_claude_match_for, _get_anthropic_client
+    from services.job_matching.claude_utils import (
+        _run_claude_match_for, _get_anthropic_client, has_usable_cv,
+        NO_CV_USER_ERROR,
+    )
     from services import ai_provider_client, cost_tracker
 
     user = User.query.get(payload['user_id'])
@@ -50,6 +53,21 @@ def handle_claude_match_bulk(payload: dict, *, progress_cb: Optional[Callable] =
     scored = []
     skipped_budget = []
     errors = []
+
+    # Kein auswertbarer CV: alle eigenen Matches mit klarer Ursache melden,
+    # statt pro Match teure/fehlschlagende Calls zu versuchen.
+    if own and not has_usable_cv(user):
+        errors = [{"id": m.id, "error": NO_CV_USER_ERROR} for m in own]
+        db.session.commit()
+        if progress_cb:
+            progress_cb(100, 'done')
+        return {
+            "scored": scored,
+            "skipped_budget": skipped_budget,
+            "errors": errors,
+            "forbidden": forbidden,
+            "not_found": not_found,
+        }
 
     total = len(own) or 1
     for i, m in enumerate(own):

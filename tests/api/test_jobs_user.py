@@ -538,6 +538,36 @@ def test_score_single_returns_match_data(client, app, user_factory, auth_header)
     assert body["missing_skills"] == ["docker"]
 
 
+def test_score_single_returns_clear_error_when_cv_missing(client, app, user_factory, auth_header):
+    """Ohne auswertbaren CV → 400 mit klarer Meldung statt generischem 500 und
+    ohne AI-Call (Regression 2026-12-15: cvData=null wurde zu
+    "Bewertung fehlgeschlagen")."""
+    headers, user = auth_header
+    user.cv_data_json = '{"cvData": null, "cvComparisons": []}'
+    user.job_daily_budget_cents = 1000
+    db.session.commit()
+
+    src = JobSource(name="x", type="rss", config={"url": "x"})
+    db.session.add(src); db.session.flush()
+    raw = RawJob(source_id=src.id, external_id="a", title="Dev", url="https://j/1",
+                 description="Wir suchen Python")
+    db.session.add(raw); db.session.flush()
+    m = JobMatch(raw_job_id=raw.id, user_id=user.id, status='new',
+                 prefilter_score=42, match_score=None)
+    db.session.add(m); db.session.commit()
+
+    with patch("api.jobs_user._run_claude_match_for") as mock_match:
+        r = client.post(f"/api/jobs/matches/{m.id}/score", headers=headers)
+
+    assert r.status_code == 400
+    error = r.get_json()["error"]
+    assert "Lebenslauf" in error and "CV" in error
+    mock_match.assert_not_called()
+    db.session.refresh(m)
+    assert m.match_score is None
+    assert m.match_reasoning is None
+
+
 def test_score_single_returns_402_when_budget_exhausted(client, app, user_factory, auth_header):
     """POST /matches/<id>/score: Tagesbudget aufgebraucht → 402 Payment Required."""
     headers, user = auth_header
@@ -653,6 +683,35 @@ def test_score_bulk_evaluates_all_when_budget_sufficient(client, app, user_facto
         assert len(body["scored"]) == 3
         assert body["skipped_budget"] == []
         assert body["errors"] == []
+
+
+def test_score_bulk_reports_missing_cv_clearly(client, app, user_factory, auth_header):
+    """Bulk-Handler ohne CV: klare Fehlermeldung pro Match, kein AI-Call."""
+    headers, user = auth_header
+    user.cv_data_json = '{"cvData": null, "cvComparisons": []}'
+    user.job_daily_budget_cents = 10000
+    db.session.commit()
+
+    src = JobSource(name="x", type="rss", config={"url": "x"})
+    db.session.add(src); db.session.flush()
+    raw = RawJob(source_id=src.id, external_id="a", title="Job", url="https://j/1")
+    db.session.add(raw); db.session.flush()
+    m = JobMatch(raw_job_id=raw.id, user_id=user.id, status='new', match_score=None)
+    db.session.add(m); db.session.commit()
+
+    with patch("api.jobs_user._get_anthropic_client", return_value=MagicMock()), \
+         patch("services.job_matching.claude_utils._run_claude_match_for") as mock_match:
+        r = client.post("/api/jobs/matches/score-bulk",
+                        json={"match_ids": [m.id]}, headers=headers)
+        assert r.status_code == 202
+        body = _run_enqueued_claude_match_bulk_sync(app, r)
+        mock_match.assert_not_called()
+
+    assert body["scored"] == []
+    assert body["skipped_budget"] == []
+    assert len(body["errors"]) == 1
+    assert body["errors"][0]["id"] == m.id
+    assert "Lebenslauf" in body["errors"][0]["error"]
 
 
 def test_score_bulk_stops_at_budget(client, app, user_factory, auth_header):

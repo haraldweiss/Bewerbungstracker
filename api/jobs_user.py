@@ -15,7 +15,9 @@ from services.ssrf_guard import is_url_safe_for_rss
 from services import ai_provider_client
 from services.ai_provider_client import AIProviderQueuedError
 from api.jobs_cron import _run_claude_match_for, _is_failed_evaluation
-from services.job_matching.claude_utils import _get_anthropic_client
+from services.job_matching.claude_utils import (
+    _get_anthropic_client, has_usable_cv, NO_CV_USER_ERROR,
+)
 from services import cost_tracker
 
 
@@ -743,6 +745,12 @@ def score_match(user, match_id: int):
             "match_reasoning": m.match_reasoning,
             "missing_skills": m.missing_skills,
         }), 200
+
+    # Ohne auswertbaren CV würde der Helper still False liefern und wir
+    # antworteten mit generischem 500 "Bewertung fehlgeschlagen". Stattdessen
+    # klare, handlungsfähige Meldung (Regression 2026-12-15).
+    if not has_usable_cv(user):
+        return jsonify({"error": NO_CV_USER_ERROR}), 400
 
     # Budget-Check vor Anthropic-Client-Init
     if cost_tracker.user_today_cost_cents(user.id) >= user.job_daily_budget_cents:

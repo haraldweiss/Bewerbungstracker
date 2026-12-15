@@ -56,6 +56,21 @@ NO_CV_REASONING = (
     "einen Lebenslauf (CV) anlegst."
 )
 
+# Klare, handlungsfähige API-Fehlermeldung statt generischem
+# "Bewertung fehlgeschlagen" (500), wenn der User keinen auswertbaren CV hat.
+NO_CV_USER_ERROR = (
+    "Kein Lebenslauf (CV) hinterlegt – bitte zuerst im Tab „CV“ einen "
+    "Lebenslauf hochladen oder einfügen."
+)
+
+
+def has_usable_cv(user: User) -> bool:
+    """True wenn der User einen auswertbaren Lebenslauf hinterlegt hat."""
+    try:
+        return bool(_build_cv_summary(getattr(user, 'cv_data_json', None) or '').strip())
+    except Exception:
+        return False
+
 
 def _retry_backoff_hours(attempts: int) -> int:
     """Mindest-Wartezeit bis zum nächsten Versuch: 1,2,4,8,12 (gekappt)."""
