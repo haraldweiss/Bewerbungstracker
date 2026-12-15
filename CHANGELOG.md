@@ -1,5 +1,25 @@
 # Changelog — Bewerbungstracker
 
+## 2026-12-15 — Klare CV-Fehlermeldung + Schutz gegen CV-Wipe durch Profil-Sync-Race
+
+- **Anlass:** Match-Bewertungen schlugen mit generischem HTTP 500
+  „Bewertung fehlgeschlagen“ fehl. Ursache: `users.cv_data_json` war
+  `{"cvData": null, ...}`; ein paralleler Seiten-Load löschte localStorage,
+  während ein debounced Settings-PUT lief, und der anschließende CV-PUT
+  schrieb `cvData: null` in die DB.
+- **Backend:** `has_usable_cv()`/`NO_CV_USER_ERROR` in `claude_utils.py`;
+  `POST /api/jobs/matches/<id>/score` liefert bei fehlendem CV jetzt HTTP 400
+  mit klarer Handlungsanweisung statt 500. Bulk-Handler meldet denselben
+  Fehler ohne AI-Calls.
+- **Frontend:** `syncProfileToDB()` nimmt Settings/CV-Snapshot vor dem ersten
+  await und pausiert während `loadProfileFromDB()`; `loadProfileFromDB()`
+  verwirft pending debounced Syncs. Einzel- und Bulk-Bewertung zeigen die
+  Backend-Fehlermeldung an (Bulk bricht bei fehlendem CV ab).
+- **Tests:** 56 Tests in `test_jobs_user.py` (inkl. 2 neue No-CV-Fälle),
+  `frontend/js/profile-sync-race.test.js` (2 neue Race-Tests);
+  `.venv/bin/python -m pytest tests/` → 925 passed, 1 skipped, 1 xfailed;
+  `npm test` → 34 passed. Kein Deploy, keine Produktionsdaten geändert.
+
 ## 2026-12-14 — Reviewed SDK and calendar dependency rollout
 
 - Merged reviewed Anthropic 2.20.0 (#125) and iCalendar 7.3.3 (#122), alongside
