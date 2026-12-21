@@ -9,7 +9,7 @@
     "test:legacy": "jest --config jest.legacy.config.cjs"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
+    "@anthropic-ai/sdk": "^1.22.0",
     "@babel/preset-env": "^8.1.5",
     "@babel/preset-typescript": "^8.1.5",
     "jest": "^30.5.2",
