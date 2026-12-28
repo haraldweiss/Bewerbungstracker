@@ -1,5 +1,26 @@
 # Changelog — Bewerbungstracker
 
+## 2026-12-28 — Dependabot dependency refresh
+
+- Reviewed today's four Dependabot notices. The native coordinator merged
+  #132 (`@anthropic-ai/sdk` 1.25.0) and #131 (`@babel/core` 8.1.9); independent
+  review approved the single-line Python minimum updates in #133
+  (`anthropic>=2.25.0`) and #134 (`reportlab>=5.2.0`). Both were merged at their
+  exact reviewed heads. Their missing `update-type` metadata remains outside
+  unattended classification; no automation policy was relaxed.
+- Final dependency source `c806e285cdd99a14868a1d31c6d82c7a49ea5e64` passed
+  925 Python tests (1 skipped / 1 xfailed), 34 JavaScript tests on both Node
+  22 and 24, secret-safety and Docker build/boot/crypto/runtime CI gates.
+  Tests use synthetic/mocked inputs; no real Anthropic API calls were made.
+- Native regeneration from that merged source is deployed in all five roles
+  using immutable image `sha256:7f512ceb8eea408cf767b797e5c33e127cf23cd01cb077e20e663d41f81c3d83`.
+  Installed Anthropic 2.25.0 / ReportLab 5.2.0; cryptography 51.0.1 retains
+  statically linked OpenSSL 3.5.9. Isolated role canaries, `pip check`, SDK
+  initialization and real PDF generation passed before cutover. All roles
+  run with zero restarts; environment/mount/runtime contracts are preserved,
+  and the previous image is retained for rollback. No database restoration.
+  Private evidence: Oracle `/root/dependency-review-20261228/`.
+
 ## 2026-12-15 — Klare CV-Fehlermeldung + Schutz gegen CV-Wipe durch Profil-Sync-Race
 
 - **Anlass:** Match-Bewertungen schlugen mit generischem HTTP 500
