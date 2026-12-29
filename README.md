@@ -278,6 +278,23 @@ PDF/DOCX-Anschreiben behalten explizite HTML-Zeilenumbrüche bei. Namen, Adresse
 
 [Security policy](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Dependency updates](.github/dependabot.yml).
 
+### Branch protection and Dependabot
+
+Verified 29 December 2026: the default branch is `master`.
+[Ruleset 15663686](https://github.com/haraldweiss/Bewerbungstracker/rules/15663686)
+is active with deletion and force-push (`non_fast_forward`) protection for the
+default branch only (`~DEFAULT_BRANCH`, currently `master`), with no branch
+exclusions. Other branches, including ordinary feature and Dependabot branches,
+are outside this ruleset. The existing administrator bypass is retained; no
+global Dependabot bypass is configured. There is no separate classic protection
+on `master`.
+
+[Dependabot configuration](.github/dependabot.yml) schedules weekly npm, pip and
+GitHub Actions updates. It omits `rebase-strategy`, retaining automatic rebasing,
+and the default-only scope allows its update branches to refresh without
+disabling protection on `master`. Verification checked settings and effective
+branch rules, without triggering a live bot rebase.
+
 ### Development dependency security (2026-11-04)
 
 Use the current Node 22 or 24 toolchain for JavaScript tests. Scoped glob/minimatch overrides patch Jest's filesystem matching dependencies. Run `npm ci` and `npm test -- --runInBand`; 31 tests pass. The production audit is clean. The full audit retains only the upstream low-severity deepmerge advisory in Jest; keep it visible until a compatible upstream fix is released.

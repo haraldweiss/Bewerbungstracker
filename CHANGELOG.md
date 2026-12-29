@@ -1,5 +1,20 @@
 # Changelog — Bewerbungstracker
 
+## 2026-12-29 — Default-branch protection and Dependabot rebasing
+
+- With the owner's approval, activated [ruleset 15663686](https://github.com/haraldweiss/Bewerbungstracker/rules/15663686)
+  for `~DEFAULT_BRANCH` only (currently `master`), preserving deletion and
+  `non_fast_forward` rules and the existing administrator bypass. Other branches,
+  including Dependabot branches, are outside this ruleset; no global bot bypass
+  was added.
+- Dependabot retains automatic rebasing because its configuration omits
+  `rebase-strategy`. Default-only protection allows those update branches to
+  refresh while keeping `master` protected. README and AGENTS now reflect this
+  scope; documentation is tracked in [PR #136](https://github.com/haraldweiss/Bewerbungstracker/pull/136).
+- Verified settings and effective rules for the default, ordinary and
+  Dependabot branches; `git diff --check` passes. No live bot rebase or
+  application/runtime test was performed for this documentation change.
+
 ## 2026-12-28 — Dependabot dependency refresh
 
 - Reviewed today's four Dependabot notices. The native coordinator merged
