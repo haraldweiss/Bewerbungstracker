@@ -23,7 +23,7 @@ If `user.email` is unset, empty, or fake — **stop, fix it, then proceed**. Pas
 - Deployed on Oracle VM (Docker, see `deploy/container/setup-oracle-vm.sh`)
 - **Default branch: `master`** (not `main`)
 - Remote: `github.com:haraldweiss/Bewerbungstracker`
-- No GitHub ruleset enforced
+- **GitHub ruleset active**: `15663686` protects only the default branch (`~DEFAULT_BRANCH`, currently `master`) against deletion and force-push (`non_fast_forward`). Non-default branches, including Dependabot branches, are outside this ruleset. Preserve the default-only scope and existing administrator bypass; do not disable protection for dependency maintenance.
 
 ---
 

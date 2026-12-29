@@ -282,18 +282,18 @@ PDF/DOCX-Anschreiben behalten explizite HTML-Zeilenumbrüche bei. Namen, Adresse
 
 Verified 29 December 2026: the default branch is `master`.
 [Ruleset 15663686](https://github.com/haraldweiss/Bewerbungstracker/rules/15663686)
-defines deletion and force-push (`non_fast_forward`) protection for all branches
-(`~ALL`), with no branch exclusions, but its enforcement is disabled. There is
-also no classic protection on `master`; the default branch is currently
-unprotected. The disabled ruleset provides no effective rules for ordinary or
-Dependabot branches.
+is active with deletion and force-push (`non_fast_forward`) protection for the
+default branch only (`~DEFAULT_BRANCH`, currently `master`), with no branch
+exclusions. Other branches, including ordinary feature and Dependabot branches,
+are outside this ruleset. The existing administrator bypass is retained; no
+global Dependabot bypass is configured. There is no separate classic protection
+on `master`.
 
 [Dependabot configuration](.github/dependabot.yml) schedules weekly npm, pip and
 GitHub Actions updates. It omits `rebase-strategy`, retaining automatic rebasing,
-and the current branch settings do not block those rewrites. Enabling the
-ruleset later must preserve default-branch protection while allowing only the
-`refs/heads/dependabot/**/*` namespace to refresh. Verification checked settings
-and effective branch rules, without triggering a live bot rebase.
+and the default-only scope allows its update branches to refresh without
+disabling protection on `master`. Verification checked settings and effective
+branch rules, without triggering a live bot rebase.
 
 ### Development dependency security (2026-11-04)
 
